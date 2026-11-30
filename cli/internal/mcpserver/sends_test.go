@@ -5,6 +5,7 @@ package mcpserver
 import (
 	"context"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -34,6 +35,7 @@ func newSendServer(t *testing.T, chain ChainBackend, rel RelayerBackend) *Server
 	srv, err := New(chain, rel, Options{PollInterval: 10 * time.Millisecond})
 	require.NoError(t, err)
 	srv.skipConfirmation = true
+	ownTestTx(srv)
 	t.Cleanup(func() { _ = srv.Close() })
 	return srv
 }
@@ -294,4 +296,52 @@ func TestWaitNextKeepsUntil(t *testing.T) {
 		WaitInput{ChainID: chainA, TxHash: txHash, TimeoutSeconds: 1})
 	require.NoError(t, err)
 	require.NotContains(t, out.Next.Arguments, "until", "final is the default")
+}
+
+// An agent tracks only its own sends: every packet surface refuses a tx that
+// ibc_ift_send on this server did not broadcast, and accepts each hash a send
+// produced, including a re-signed one.
+func TestPacketToolsAcceptOnlyOwnSends(t *testing.T) {
+	const foreign = "0x9999999999999999999999999999999999999999999999999999999999999999"
+	rel := &fakeRelayer{}
+	srv, err := New(lateReplaceChain{&fakeChain{}}, rel, Options{PollInterval: 10 * time.Millisecond})
+	require.NoError(t, err)
+	srv.skipConfirmation = true
+	t.Cleanup(func() { _ = srv.Close() })
+	ctx := context.Background()
+
+	refused := func(t *testing.T, hash string) {
+		t.Helper()
+		_, _, err := srv.waitForPackets(ctx, &mcp.CallToolRequest{}, WaitInput{ChainID: chainA, TxHash: hash, TimeoutSeconds: 1})
+		requireCode(t, err, CodePolicyDenied)
+		_, _, err = srv.relayTx(ctx, &mcp.CallToolRequest{}, RelayInput{ChainID: chainA, TxHash: hash})
+		requireCode(t, err, CodePolicyDenied)
+		_, _, err = srv.getPackets(ctx, &mcp.CallToolRequest{}, PacketsInput{SourceTxHash: hash})
+		requireCode(t, err, CodePolicyDenied)
+		require.Contains(t, err.Error(), "ibc_list_sends")
+		_, err = srv.readPacketsResource(ctx, &mcp.ReadResourceRequest{
+			Params: &mcp.ReadResourceParams{URI: "ibc://packets/" + chainA + "/" + hash},
+		})
+		require.Error(t, err, "a foreign tx reads as not found")
+	}
+	refused(t, foreign)
+	refused(t, txHash) // not sent yet
+	require.Zero(t, rel.relayCount(), "a refused relay reaches no relayer")
+
+	in := SendInput{ChainID: chainA, IFT: tokenA, ClientID: "base-0", To: bobHex, Amount: "100"}
+	_, _, err = srv.iftSend(ctx, &mcp.CallToolRequest{}, in)
+	require.NoError(t, err)
+	require.Eventually(t, func() bool { return srv.sends.owns(chainA, replacementHash) },
+		time.Second, 5*time.Millisecond, "a re-signed hash is the send's own")
+
+	for _, hash := range []string{txHash, strings.ToUpper(replacementHash[2:])} {
+		if !strings.HasPrefix(hash, "0x") {
+			hash = "0x" + hash
+		}
+		_, _, err = srv.getPackets(ctx, &mcp.CallToolRequest{}, PacketsInput{SourceChainID: chainA, SourceTxHash: hash})
+		require.NoError(t, err, hash)
+	}
+	_, _, err = srv.getPackets(ctx, &mcp.CallToolRequest{}, PacketsInput{SourceChainID: chainB, SourceTxHash: txHash})
+	requireCode(t, err, CodePolicyDenied) // right hash, wrong chain
+	refused(t, foreign)
 }

@@ -205,6 +205,7 @@ func newAuditServer(t *testing.T, chain ChainBackend, rel RelayerBackend, log *A
 	srv, err := New(chain, rel, Options{Audit: log})
 	require.NoError(t, err)
 	srv.skipConfirmation = true
+	ownTestTx(srv)
 	t.Cleanup(func() { _ = srv.Close() })
 	return srv
 }
@@ -272,6 +273,7 @@ func TestCloseWaitsForSendOutcome(t *testing.T) {
 	chain := slowChain{fakeChain: &fakeChain{}, entered: make(chan struct{})}
 	srv, err := New(chain, &fakeRelayer{}, Options{Audit: log})
 	require.NoError(t, err)
+	ownTestTx(srv)
 	srv.skipConfirmation = true
 
 	done := make(chan error, 1)
@@ -318,6 +320,7 @@ func newHangServer(t *testing.T) (*Server, hangChain, string) {
 	t.Cleanup(func() { close(chain.release) })
 	srv, err := New(chain, &fakeRelayer{}, Options{Audit: log})
 	require.NoError(t, err)
+	ownTestTx(srv)
 	srv.skipConfirmation = true
 	go func() { _, _, _ = srv.iftSend(context.Background(), &mcp.CallToolRequest{}, sendInput("100")) }()
 	<-chain.entered

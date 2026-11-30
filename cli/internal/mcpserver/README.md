@@ -28,9 +28,9 @@ mcp:
 | `ibc_ift_balance` | IFT balance of an address or signer alias, with symbol and decimals | IFT contract |
 | `ibc_ift_send` | Send IFT over a client with that client's signer. Waits until the user accepts or declines, then returns once the tx is broadcast; mining (up to 5 minutes) and the relay request continue in the background. `from` defaults to the client's signer. `packet_timeout_seconds` is the packet lifetime (default 900) | IFT `iftTransfer`, `Relay` |
 | `ibc_list_sends` | This run's latest sends (up to 100), newest first, with tx, status (`submitting`, `broadcast`, `mined`, `failed`) and next step | memory |
-| `ibc_relay_tx` | Ask the relayer to deliver a tx's packets on a chain it connects; idempotent | `Relay` |
-| `ibc_get_packets` | One page of packet statuses with send/recv/ack/timeout hashes | `Packets` |
-| `ibc_wait_for_packets` | Wait until a tx's packets are final (or received), with progress notifications. Returns early when another call is needed: a `not_selected` packet, or a send of this server that failed or needs `ibc_relay_tx`. Default 45 seconds, maximum 1800 | `Packets`, polled |
+| `ibc_relay_tx` | Ask the relayer to deliver one of your sends' packets on a chain it connects; idempotent | `Relay` |
+| `ibc_get_packets` | One page of packet statuses of one of your sends, with send/recv/ack/timeout hashes. `source_tx_hash` is required | `Packets` |
+| `ibc_wait_for_packets` | Wait until one of your sends' packets are final (or received), with progress notifications. Returns early when another call is needed: a `not_selected` packet, or a send of this server that failed or needs `ibc_relay_tx`. Default 45 seconds, maximum 1800 | `Packets`, polled |
 
 `ift` may be omitted on a chain with exactly one token in `mcp.tokens`.
 
@@ -44,6 +44,13 @@ means nothing is left to call.
 
 The resource template `ibc://packets/{chain_id}/{tx_hash}` returns every packet of that transaction as JSON. `ibc_get_packets` returns one page.
 
+An agent tracks only its own sends. `ibc_relay_tx`, `ibc_get_packets`, `ibc_wait_for_packets`
+and the packets resource accept only a tx that `ibc_ift_send` on this server broadcast since the
+relayer started, including a hash the relayer re-signed it under. Any other tx gets
+`POLICY_DENIED`, and the resource reports it as not found, so the agent cannot read other
+transfers the relayer handles. All agents share the bearer token, so any of them can track any
+send of this server. After a restart, earlier sends can no longer be tracked through MCP.
+
 Failures come back as error tool results whose text is JSON:
 `{"code", "message", "retryable", "tx"?}`. Each `message` ends with what the agent should do
 next. A write that reached the chain always carries its `tx`.
@@ -51,7 +58,7 @@ next. A write that reached the chain always carries its `tx`.
 | Code | Retryable | Meaning | What to do |
 | --- | --- | --- | --- |
 | `INVALID_ARGUMENT` | No | A bad argument | Fix the argument |
-| `POLICY_DENIED` | No | Client, signer or chain not on this relayer; client without elicitation; approval that does not match, expired or was already used | Follow the message. A mismatch or an expiry was not spent: call again. A used approval may already be broadcast: do not send again |
+| `POLICY_DENIED` | No | Client, signer or chain not on this relayer; a tx that is not one of this server's sends; client without elicitation; approval that does not match, expired or was already used | Follow the message. A mismatch or an expiry was not spent: call again. A used approval may already be broadcast: do not send again |
 | `USER_DECLINED` | No | The user declined. Nothing was sent | Retry only if the user asks |
 | `CONFIG_ERROR` | No | `ibc.yml`, a backend or the audit log is misconfigured | Tell the operator |
 | `CHAIN_RPC_ERROR` | Yes | The chain did not answer. Nothing was broadcast | Retry |
@@ -147,8 +154,10 @@ not call `ibc_ift_send` again.
 The signer is the
 one the relayer already submits with for that client, including a remote signer.
 
-`ibc_relay_tx` does not sign. It is allowed when `chain_id` is on a relayer connection, because
-the relayer spends its own gas to deliver. Reads stay open on every chain in `ibc.yml`.
+`ibc_relay_tx` does not sign. It is allowed when `chain_id` is on a relayer connection and the
+tx is one of this server's sends, because the relayer spends its own gas to deliver. Packet reads
+are limited to this server's sends as well. `ibc_get_context` and `ibc_ift_balance` read on every
+chain in `ibc.yml`.
 
 Every `ibc_ift_send` and `ibc_relay_tx` call is appended to the audit log before it is submitted,
 and a second line records how it ended (`mined`, `not_confirmed`, `reverted`, `relayed`, or
@@ -175,6 +184,8 @@ is small:
 - spent approvals: kept for 24 hours after they expire
 - token metadata: one entry per token read
 - re-signed hashes: one group per re-signed send
+- tx hashes of this run's sends, so agents can track them: about 100 bytes per hash, kept until
+  the relayer restarts
 
 The SDK caps request bodies.
 

@@ -71,6 +71,9 @@ func (s *Server) waitForPackets(
 	if err := requireTxHash(in.TxHash); err != nil {
 		return nil, WaitOutput{}, err
 	}
+	if err := s.requireOwnTx(in.ChainID, in.TxHash); err != nil {
+		return nil, WaitOutput{}, err
+	}
 	until := in.Until
 	if until == "" {
 		until = untilFinal

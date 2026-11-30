@@ -60,6 +60,39 @@ type ListSendsOutput struct {
 type sendLog struct {
 	mu    sync.Mutex
 	sends []*SendRecord // oldest first
+	// owned holds every hash a send of this run broadcast, by lower-case hash,
+	// with its chain. Unlike sends it is not capped, so an older send stays trackable.
+	owned map[string]string
+}
+
+// own records tx as broadcast by a send of this run.
+func (l *sendLog) own(tx TxRef) {
+	if tx.TxHash == "" {
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.owned == nil {
+		l.owned = map[string]string{}
+	}
+	l.owned[strings.ToLower(tx.TxHash)] = tx.ChainID
+}
+
+// owns reports whether a send of this run broadcast txHash, on chainID unless it is empty.
+func (l *sendLog) owns(chainID, txHash string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	chain, ok := l.owned[strings.ToLower(txHash)]
+	return ok && (chainID == "" || chain == chainID)
+}
+
+// requireOwnTx refuses a tx that ibc_ift_send on this server did not broadcast:
+// an agent tracks its own sends, not every transfer the relayer handles.
+func (s *Server) requireOwnTx(chainID, txHash string) error {
+	if s.sends.owns(chainID, txHash) {
+		return nil
+	}
+	return NewError(CodePolicyDenied, "%s", notOwnMessage)
 }
 
 func (l *sendLog) add(r SendRecord) *SendRecord {

@@ -34,7 +34,7 @@ type PacketsInput struct {
 	DestinationChainID  string `json:"destination_chain_id,omitempty"  jsonschema:"chain the packets are delivered to"`
 	SourceClientID      string `json:"source_client_id,omitempty"      jsonschema:"client on the source chain"`
 	DestinationClientID string `json:"destination_client_id,omitempty" jsonschema:"client on the destination chain"`
-	SourceTxHash        string `json:"source_tx_hash,omitempty"        jsonschema:"usually what you filter on"`
+	SourceTxHash        string `json:"source_tx_hash"                  jsonschema:"a tx that ibc_ift_send on this server broadcast"`
 	Sequence            string `json:"sequence,omitempty"              jsonschema:"packet sequence; pair it with source_client_id"`
 	State               string `json:"state,omitempty"                 jsonschema:"packet state"`
 	Limit               int    `json:"limit,omitempty"                 jsonschema:"page size; default 20"`
@@ -75,6 +75,9 @@ func (s *Server) relayTx(
 	}
 	if !ok {
 		return s.rejectRelay(in, NewError(CodePolicyDenied, "chain %q has no connection on this relayer; use a chain that ibc_get_context lists as writable", in.ChainID))
+	}
+	if err := s.requireOwnTx(in.ChainID, in.TxHash); err != nil {
+		return s.rejectRelay(in, err)
 	}
 
 	if !s.beginWrite() {
@@ -156,6 +159,12 @@ func (s *Server) getPackets(
 	ctx, cancel := s.bind(ctx)
 	defer cancel()
 
+	if err := requireTxHash(in.SourceTxHash); err != nil {
+		return nil, PacketsPage{}, err
+	}
+	if err := s.requireOwnTx(in.SourceChainID, in.SourceTxHash); err != nil {
+		return nil, PacketsPage{}, err
+	}
 	filter := PacketFilter{
 		SourceChainID: in.SourceChainID, DestinationChainID: in.DestinationChainID,
 		SourceClientID: in.SourceClientID, DestinationClientID: in.DestinationClientID,
@@ -214,7 +223,9 @@ func (s *Server) readPacketsResource(
 	uri := req.Params.URI
 	rest, ok := strings.CutPrefix(uri, "ibc://packets/")
 	parts := strings.Split(rest, "/")
-	if !ok || len(parts) != 2 || parts[0] == "" || !txHashPattern.MatchString(parts[1]) {
+	// A tx this server did not send is reported as not found, like a malformed URI.
+	if !ok || len(parts) != 2 || parts[0] == "" || !txHashPattern.MatchString(parts[1]) ||
+		!s.sends.owns(parts[0], parts[1]) {
 		return nil, mcp.ResourceNotFoundError(uri)
 	}
 	packets, _, err := s.txPackets(ctx, parts[0], parts[1])

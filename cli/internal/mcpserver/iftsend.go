@@ -102,11 +102,13 @@ func (s *Server) iftSend(
 			ChainID: in.ChainID, IFT: in.IFT, ClientID: in.ClientID, To: w.to, Amount: w.amount,
 			From: in.From, Timeout: timeout, ConfirmTimeout: s.confirmTimeout,
 			OnBroadcast: func(tx TxRef) {
+				s.sends.own(tx)
 				s.noteBroadcast(req, tx)
 				s.sends.update(st, func(r *SendRecord) { r.Tx, r.Status = &tx, sendBroadcast })
 				once.Do(func() { close(broadcast) })
 			},
 			OnReplaced: func(previous, replacement string) {
+				s.sends.own(TxRef{ChainID: in.ChainID, TxHash: replacement})
 				s.noteReplaced(rec, req, in.ChainID, previous, replacement)
 				s.sends.update(st, func(r *SendRecord) {
 					if r.Status != sendMined {
@@ -136,6 +138,7 @@ func (s *Server) runSend(rec auditRecord, req *mcp.CallToolRequest, st *SendReco
 	// The approval is already spent. Keep a returned hash so a retry of the
 	// same approval can show it; never invent one.
 	if ref, ok := observedBroadcast(tx, err); ok {
+		s.sends.own(ref)
 		s.noteBroadcast(req, ref)
 	}
 	if err != nil {

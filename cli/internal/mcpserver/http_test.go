@@ -54,6 +54,7 @@ func TestStopCancelsInFlightWait(t *testing.T) {
 	}
 	srv, err := New(&fakeChain{}, rel, Options{PollInterval: time.Hour})
 	require.NoError(t, err)
+	ownTestTx(srv)
 	h, err := srv.ListenHTTP("127.0.0.1:0", testToken)
 	require.NoError(t, err)
 

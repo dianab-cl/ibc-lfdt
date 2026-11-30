@@ -52,6 +52,7 @@ const instructions = `Tools for sending IFT tokens across IBC and following the 
 Call ibc_get_context first: it lists chains, clients, signers and IFT tokens with their decimals, and can_send says whether this client can send.
 Amounts are decimal strings in the token's base unit: whole tokens times 10^decimals. *_display fields show whole tokens.
 Results carry next: call next.tool with next.arguments; no tool means nothing is left to call.
+Packet tools accept only txs that ibc_ift_send on this server broadcast.
 Never call ibc_ift_send again for a transfer that has a tx hash. If a send call was cut off, find it with ibc_list_sends.
 TX_NOT_CONFIRMED is not retryable.`
 
@@ -76,6 +77,10 @@ const (
 	nextNotSelected = "No packet was queued; retry."
 	nextNotQueued   = "This relayer did not queue these packets; retry."
 )
+
+// notOwnMessage refuses a tx that ibc_ift_send on this server did not broadcast.
+const notOwnMessage = "this tx was not sent by ibc_ift_send on this server since the relayer started; " +
+	"agents can track only their own sends. Find yours with ibc_list_sends."
 
 // writeDrainTimeout bounds Close's wait, from shutdown start, for writes to log their outcome.
 // It is below httpShutdownTimeout so MCP shutdown stays within that one deadline.
@@ -327,15 +332,16 @@ func (s *Server) register() {
 	mcp.AddTool(s.mcp, s.trackTool(&mcp.Tool{
 		Name: toolRelay,
 		Description: "Ask the relayer to deliver the packets of a source tx on a chain it relays. Safe to repeat. " +
-			"Use when next names it, or for a tx sent outside this server. Follow next.",
+			"Only for a tx that ibc_ift_send on this server broadcast. Use when next names it. Follow next.",
 		Annotations: &mcp.ToolAnnotations{
 			Title: "Relay tx", DestructiveHint: &f, IdempotentHint: true, OpenWorldHint: &f,
 		},
 	}), s.relayTx)
 
 	mcp.AddTool(s.mcp, s.trackTool(&mcp.Tool{
-		Name:        toolPackets,
-		Description: "Packets the relayer knows, newest first, with state and send/recv/ack/timeout txs. Filters combine with AND.",
+		Name: toolPackets,
+		Description: "Packets of one of your sends, newest first, with state and send/recv/ack/timeout txs. " +
+			"source_tx_hash must be a tx that ibc_ift_send on this server broadcast. Filters combine with AND.",
 		Annotations: &mcp.ToolAnnotations{Title: "Get packets", ReadOnlyHint: true, OpenWorldHint: &f},
 		InputSchema: mustSchema[PacketsInput](func(s *jsonschema.Schema) {
 			s.Properties["state"].Enum = statesAsAny()

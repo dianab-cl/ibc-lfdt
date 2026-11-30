@@ -166,6 +166,10 @@ type clientOpts struct {
 	tokens []TokenRef
 }
 
+// ownTestTx marks txHash on chainA as broadcast by a send of srv, so tests of
+// the packet tools can use it without sending first.
+func ownTestTx(srv *Server) { srv.sends.own(TxRef{ChainID: chainA, TxHash: txHash}) }
+
 func newHarness(t *testing.T, co clientOpts) *harness {
 	t.Helper()
 	h := &harness{t: t, chain: &fakeChain{}, relayer: &fakeRelayer{}}
@@ -190,6 +194,7 @@ func (h *harness) start(co clientOpts, skipConfirmation bool) {
 	)
 	require.NoError(t, err)
 	srv.skipConfirmation = skipConfirmation
+	ownTestTx(srv)
 	h.srv = srv
 
 	copts := &mcp.ClientOptions{
@@ -960,6 +965,7 @@ func TestWaitNotSelectedReturnsImmediately(t *testing.T) {
 	}}}
 	srv, err := New(&fakeChain{}, relayer, Options{PollInterval: time.Hour})
 	require.NoError(t, err)
+	ownTestTx(srv)
 	t.Cleanup(func() { _ = srv.Close() })
 
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
@@ -992,6 +998,7 @@ func TestWaitCancelIsToolError(t *testing.T) {
 	}
 	srv, err := New(&fakeChain{}, relayer, Options{PollInterval: time.Hour})
 	require.NoError(t, err)
+	ownTestTx(srv)
 	t.Cleanup(func() { _ = srv.Close() })
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -1056,11 +1063,14 @@ func TestReadValidation(t *testing.T) {
 	require.Nil(t, terr)
 	require.Equal(t, []any{}, out["packets"])
 
-	_, terr = h.call("ibc_get_packets", map[string]any{"sequence": "-1"}, nil)
+	_, terr = h.call("ibc_get_packets", map[string]any{"source_tx_hash": txHash, "sequence": "-1"}, nil)
 	require.Equal(t, CodeInvalidArgument, terr.Code)
 
-	h.relayer.unreach = true
 	_, terr = h.call("ibc_get_packets", nil, nil)
+	require.Contains(t, terr.Message, "source_tx_hash", "the schema requires it")
+
+	h.relayer.unreach = true
+	_, terr = h.call("ibc_get_packets", map[string]any{"source_tx_hash": txHash}, nil)
 	require.Equal(t, CodeRelayerUnavailable, terr.Code)
 	require.True(t, terr.Retryable)
 }
@@ -1200,6 +1210,7 @@ func TestWaitCapQueuesWithoutPolling(t *testing.T) {
 	relayer := &fakeRelayer{script: [][]PacketStatus{{packet(StateSucceeded, true)}}}
 	srv, err := New(&fakeChain{}, relayer, Options{PollInterval: 10 * time.Millisecond})
 	require.NoError(t, err)
+	ownTestTx(srv)
 	t.Cleanup(func() { _ = srv.Close() })
 	srv.waitSlots = make(chan struct{}, 1)
 	srv.waitSlots <- struct{}{} // another wait holds the only slot
