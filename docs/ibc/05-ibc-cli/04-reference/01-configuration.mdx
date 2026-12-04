@@ -145,7 +145,7 @@ Some fields name something declared elsewhere in the file. The loader checks eac
 | `relayer.connections[].<end>.chainId` | … not declared in top-level chains |
 | `relayer.connections[].<end>.signer` | References unknown signer … |
 
-{/* [config.go:L68](cli/internal/config/config.go#L68) */}
+{/* [config.go:L69](cli/internal/config/config.go#L69) */}
 
 {/* GEN:config:crossrefs END */}
 
@@ -161,7 +161,7 @@ For example, `signer: attestor-dan-base-key` selects the signer whose alias is `
 |---|---|---|---|
 | `listenAddr` | `string` | `0.0.0.0:3000` | Address the gRPC server binds. It serves the relayer and attestor APIs together. |
 
-{/* [config.go:L82](cli/internal/config/config.go#L82) */}
+{/* [config.go:L85](cli/internal/config/config.go#L85) */}
 
 {/* GEN:config:server END */}
 
@@ -180,7 +180,7 @@ survives an ordinary invocation.
 | `level` | `string` | `info` | A slog level name (debug, info, warn, error). Empty defaults to info. |
 | `json` | `bool` | optional | Emits logs as JSON instead of text. |
 
-{/* [config.go:L88](cli/internal/config/config.go#L88) */}
+{/* [config.go:L91](cli/internal/config/config.go#L91) */}
 
 {/* GEN:config:logging END */}
 
@@ -198,7 +198,7 @@ survives an ordinary invocation.
 | `type` | `sqlite` \| `postgres` | `sqlite` | Database backend. |
 | `url` | `string` | `ibc.db` | File path for sqlite, connection string for postgres. `:memory:` is rejected. |
 
-{/* [config.go:L96](cli/internal/config/config.go#L96) */}
+{/* [config.go:L99](cli/internal/config/config.go#L99) */}
 
 {/* GEN:config:db END */}
 
@@ -219,7 +219,7 @@ is disabled.
 | `simpleMetricsListenAddr` | `string` | `0.0.0.0:9090` | The Prometheus listener address in simple mode. |
 | `otelFile` | `string` | **required** for `otel` | The OTEL configuration file, overridden by OTEL_CONFIG_FILE. One of the two is required. |
 
-{/* [config.go:L102](cli/internal/config/config.go#L102) */}
+{/* [config.go:L105](cli/internal/config/config.go#L105) */}
 
 {/* GEN:config:observability END */}
 
@@ -245,7 +245,7 @@ See [Observability and metrics](/ibc/05-ibc-cli/04-reference/04-observability-an
 | `evm.ics26Router` | `string` | **required** to run | Address of the ICS26 router on the chain. |
 | `evm.ibcMulticall` | `string` | **required** to relay | The batching contract address, required to run the relayer. |
 
-{/* [config.go:L119](cli/internal/config/config.go#L119) */}
+{/* [config.go:L122](cli/internal/config/config.go#L122) */}
 
 {/* GEN:config:chains END */}
 
@@ -269,6 +269,7 @@ The deployer must be a local signer, because deployment requires direct access t
 | `connections[].clientA.clientId, connections[].clientB.clientId` | `string` | **required** | The light client's id on this chain. |
 | `connections[].clientA.type, connections[].clientB.type` | `string` | **required** | The on-chain light client type: `attestation` or `besu`, or with a remoteProver any type, including ones the IBC CLI does not implement. |
 | `connections[].clientA.remoteProver.url, connections[].clientB.remoteProver.url` | `string` | **required** in `remoteProver` | The ProverService endpoint: an http(s):// URL, or a bare host:port dialed as http://. Without a query or fragment. |
+| `connections[].clientA.remoteProver.requestTimeout, connections[].clientB.remoteProver.requestTimeout` | `duration` | `30s` | Limits each remote prover RPC. Must be positive when set. |
 | `connections[].clientA.remoteProver.tls.caFile, connections[].clientB.remoteProver.tls.caFile` | `string` | optional | A PEM bundle verifying the server. Empty uses system roots. Read at startup, so a changed bundle needs a restart. |
 | `connections[].clientA.remoteProver.tls.certFile, connections[].clientB.remoteProver.tls.certFile` | `string` | optional | The client certificate presented for mTLS. Required with keyFile. Omit both for one-way TLS. Read at startup, so a rotated certificate needs a restart. |
 | `connections[].clientA.remoteProver.tls.keyFile, connections[].clientB.remoteProver.tls.keyFile` | `string` | optional | The private key for certFile. Required with certFile. |
@@ -277,7 +278,7 @@ The deployer must be a local signer, because deployment requires direct access t
 | `connections[].clientA.autoRelay.enabled, connections[].clientB.autoRelay.enabled` | `bool` | optional | Whether the relayer carries packets leaving this end without being asked. |
 | `connections[].clientA.autoUpdate.interval, connections[].clientB.autoUpdate.interval` | `duration` | optional | How often the client is updated to the latest height its prover can prove. Setting a positive interval enables automatic updates; unset disables them. Keep it well below the client's trusting period. |
 
-{/* [relayer.go:L61](cli/internal/config/relayer.go#L61) */}
+{/* [relayer.go:L61](cli/internal/config/relayer.go#L61) */} {/* [remote.go:L26](cli/internal/relay/prover/remote/remote.go#L26) */}
 
 {/* GEN:config:relayer:connections END */}
 
@@ -355,7 +356,7 @@ Receive batches use the destination chain's settings. Acknowledgement and timeou
 | `signer` | `string` | **required** | The signer used to sign attestations. |
 | `finalityOffset` | `uint` | optional | Zero attests up to the chain's `finalized` tag; n > 0 attests up to `latest` - n instead. |
 
-{/* [config.go:L146](cli/internal/config/config.go#L146) */}
+{/* [config.go:L149](cli/internal/config/config.go#L149) */}
 
 {/* GEN:config:attestors:local END */}
 
@@ -383,7 +384,7 @@ attestors:
 | `tls.serverName` | `string` | optional | Overrides the name verified against the server certificate. Needed when dialing an address that differs from the certificate's name. |
 | `tls.insecureSkipVerify` | `bool` | optional | Disables server certificate verification and logs a warning. Development only. Must not be combined with caFile. |
 
-{/* [config.go:L146](cli/internal/config/config.go#L146) */}
+{/* [config.go:L149](cli/internal/config/config.go#L149) */}
 
 {/* GEN:config:attestors:remote END */}
 
@@ -409,7 +410,7 @@ Use separate signing keys for independent clients and chains. See [Attestor keys
 | `type` | `local` | **required** | Whether the key is a file on disk or a key held by a remote signer. |
 | `file` | `string` | **required** | Key file path for a local signer. |
 
-{/* [config.go:L175](cli/internal/config/config.go#L175) */}
+{/* [config.go:L178](cli/internal/config/config.go#L178) */}
 
 {/* GEN:config:signers:local END */}
 
@@ -439,7 +440,7 @@ signers:
 | `tls.serverName` | `string` | optional | Overrides the name verified against the server certificate. Needed when dialing an address that differs from the certificate's name. |
 | `tls.insecureSkipVerify` | `bool` | optional | Disables server certificate verification and logs a warning. Development only. Must not be combined with caFile. |
 
-{/* [config.go:L175](cli/internal/config/config.go#L175) */}
+{/* [config.go:L178](cli/internal/config/config.go#L178) */}
 
 {/* GEN:config:signers:remote END */}
 
