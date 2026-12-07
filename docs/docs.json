@@ -1,7 +1,7 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "name": "IBC Documentation",
-  "description": "Documentation for the Inter-Blockchain Communication protocol, its Go implementation, and the IBC CLI.",
+  "description": "Documentation for the Inter-Blockchain Communication protocol, its Go and Solidity implementations, and the IBC CLI.",
   "theme": "mint",
   "colors": {
     "primary": "#000000",
@@ -896,10 +896,10 @@
   },
   "footer": {
     "socials": {
-      "x": "https://twitter.com/cosmos",
+      "x": "https://x.com/IBCProtocol",
       "github": "https://github.com/lfdt-ibc",
-      "discord": "https://discord.gg/interchain",
-      "website": "https://cosmos.network"
+      "discord": "https://discord.gg/GRyJTnZuC2",
+      "website": "https://ibcprotocol.dev"
     },
     "links": [
       {

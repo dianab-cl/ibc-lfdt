@@ -5,11 +5,15 @@
 [![CodeQL](https://github.com/lfdt-ibc/ibc/actions/workflows/codeql.yml/badge.svg)](https://github.com/lfdt-ibc/ibc/actions/workflows/codeql.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/lfdt-ibc/ibc/badge)](https://scorecard.dev/viewer/?uri=github.com/lfdt-ibc/ibc)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://github.com/lfdt-ibc/ibc/blob/main/LICENSE)
-[![Discord](https://img.shields.io/discord/669268347736686612?logo=discord&label=Discord)](https://discord.com/invite/interchain)
+[![Discord](https://img.shields.io/badge/Discord-5865F2?logo=discord&logoColor=white)](https://discord.gg/GRyJTnZuC2)
 [![Version](https://img.shields.io/github/v/tag/lfdt-ibc/ibc?filter=cli/v*&label=version)](https://github.com/lfdt-ibc/ibc/releases)
 [![codecov](https://codecov.io/gh/lfdt-ibc/ibc/graph/badge.svg)](https://codecov.io/gh/lfdt-ibc/ibc)
 
 ![banner](./.github/assets/cosmos-ibc-github.jpg)
+
+IBC is an open standard for secure communication between independent networks. It lets networks, ledgers, and institutions exchange data and assets directly, without a third-party intermediary in between.
+
+It is open source and developed in the open as an [LF Decentralized Trust](https://www.lfdecentralizedtrust.org/projects/ibc) project. Full documentation is published at [ibcprotocol.dev/docs](https://ibcprotocol.dev/docs).
 
 ## Synopsis
 
@@ -34,11 +38,20 @@ Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for contributi
 
 ## Documentation
 
-- [What is IBC](docs/ibc/01-introduction/01-what-is-ibc.mdx) is a high level overview of what IBC does and what it is for.
-- [How IBC works](docs/ibc/02-how-ibc-works/01-overview.mdx) covers the components that carry one packet between two chains.
-- [IBC CLI](docs/ibc/05-ibc-cli/01-overview.mdx) covers deploying IBC and running the processes that operate it.
+The documentation is published at [ibcprotocol.dev/docs](https://ibcprotocol.dev/docs); the sources live in [`docs/`](docs/README.md).
 
-For a high-level explanation of IBC, you can also read [this blog post](https://medium.com/the-interchain-foundation/eli5-what-is-ibc-def44d7b5b4c).
+- [What is IBC](https://ibcprotocol.dev/docs/ibc/01-introduction/01-what-is-ibc) is a high level overview of what IBC does and what it is for.
+- [How IBC works](https://ibcprotocol.dev/docs/ibc/02-how-ibc-works/01-overview) covers the components that carry one packet between two chains.
+- [IBC CLI](https://ibcprotocol.dev/docs/ibc/05-ibc-cli/01-overview) covers deploying IBC and running the processes that operate it.
+
+IBC joined LF Decentralized Trust in November 2026. The announcement, [Advancing open interoperability through IBC’s contribution to LF Decentralized Trust](https://www.lfdecentralizedtrust.org/blog/advancing-open-interoperability-through-ibcs-contribution-to-lf-decentralized-trust), covers what that means for the project and how the protocol works.
+
+## Community
+
+- [IBC on the LFDT Discord](https://discord.gg/GRyJTnZuC2) — general questions, interoperability requirements, and development discussion happen in `#ibc-general`, which this link opens directly. It is the best place to reach maintainers.
+- Community calls are monthly and open to anyone; maintainers hold issue triage every two weeks. Times and joining links are posted in the Discord.
+- [CONTRIBUTING.md](CONTRIBUTING.md) covers how to create issues, propose changes, and the process for contributing. Read this page fully before opening an issue or PR. [GOVERNANCE.md](GOVERNANCE.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) cover how decisions are made and what is expected of participants.
+- Visit the [Get involved](https://ibcprotocol.dev/get-involved) page for more info.
 
 ## Releases
 
