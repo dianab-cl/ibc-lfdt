@@ -80,6 +80,10 @@ func TestRelayerConfig(t *testing.T) {
 		assert.Equal(t, "1", end.ChainID)
 		assert.Equal(t, "8453", counterparty.ChainID)
 		assert.Equal(t, "ethereum-0", counterparty.ClientID)
+		assert.False(t, end.AutoUpdate.IsEnabled())
+		interval := time.Hour
+		end.AutoUpdate.Interval = &interval
+		assert.True(t, end.AutoUpdate.IsEnabled())
 
 		_, _, ok = config.Relayer.ClientEnd("1", "unknown-0")
 		assert.False(t, ok)
@@ -141,6 +145,21 @@ func TestRelayerConfig(t *testing.T) {
 				patch: func(c *Config) {
 					enabled := true
 					c.Relayer.Connections[0].ClientA.AutoRelay.Enabled = &enabled
+				},
+			},
+			{
+				name: "auto-update interval that is not positive",
+				patch: func(c *Config) {
+					interval := time.Duration(0)
+					c.Relayer.Connections[0].ClientB.AutoUpdate.Interval = &interval
+				},
+				errContains: "relayer.connections[0].clientB.autoUpdate.interval: must be positive",
+			},
+			{
+				name: "auto-updated client end with an interval",
+				patch: func(c *Config) {
+					interval := time.Hour
+					c.Relayer.Connections[0].ClientB.AutoUpdate.Interval = &interval
 				},
 			},
 			{
@@ -500,6 +519,36 @@ func TestRelayerConfigAbandonUnrecoverablePacketsFor(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			assert.Equal(t, tt.want, config.Relayer.AbandonUnrecoverablePacketsFor(tt.chainID))
+		})
+	}
+}
+
+func TestRemoteProverRequestTimeout(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		field   string
+		want    *time.Duration
+		wantErr string
+	}{
+		{name: "unset"},
+		{name: "configured", field: "requestTimeout: 5m", want: new(5 * time.Minute)},
+		{name: "subsecond", field: "requestTimeout: 250ms", want: new(250 * time.Millisecond)},
+		{name: "zero", field: "requestTimeout: 0s", wantErr: "requestTimeout: must be positive"},
+		{name: "negative", field: "requestTimeout: -1s", wantErr: "requestTimeout: must be positive"},
+		{name: "invalid", field: "requestTimeout: invalid", wantErr: "invalid duration"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var cfg RemoteProverConfig
+			err := yaml.Unmarshal([]byte("url: http://prover:9090\n"+tt.field+"\n"), &cfg)
+			if err == nil {
+				err = cfg.Validate()
+			}
+			if tt.wantErr != "" {
+				require.ErrorContains(t, err, tt.wantErr)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tt.want, cfg.RequestTimeout)
 		})
 	}
 }

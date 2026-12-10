@@ -83,6 +83,10 @@ type ClientEnd struct {
 	// AutoRelay configures auto-relay for packets flowing FROM this end's
 	// chain TOWARD the counterparty end.
 	AutoRelay AutoRelayConfig `yaml:"autoRelay,omitempty"`
+
+	// AutoUpdate updates this end's light client on a fixed interval,
+	// whether or not packets flow, so it does not expire.
+	AutoUpdate AutoUpdateConfig `yaml:"autoUpdate,omitempty"`
 }
 
 // clientEndIdentity identifies a light client independent of aliases and
@@ -98,11 +102,35 @@ type AutoRelayConfig struct {
 	Enabled *bool `yaml:"enabled,omitempty"`
 }
 
+// AutoUpdateConfig automatic client update settings.
+type AutoUpdateConfig struct {
+	// Interval is how often the client is updated to the latest height its
+	// prover can prove. Setting a positive interval enables automatic updates;
+	// unset disables them. Keep it well below the client's trusting period.
+	Interval *time.Duration `yaml:"interval,omitempty"`
+}
+
+// IsEnabled reports whether automatic updates are on.
+func (c AutoUpdateConfig) IsEnabled() bool {
+	return c.Interval != nil
+}
+
+func (c AutoUpdateConfig) Validate() error {
+	if c.Interval != nil && *c.Interval <= 0 {
+		return errPathf("interval", "must be positive")
+	}
+
+	return nil
+}
+
 // RemoteProverConfig is a ProverService endpoint.
 type RemoteProverConfig struct {
 	// URL is the ProverService endpoint: an http(s):// URL, or a bare host:port
 	// dialed as http://. Without a query or fragment.
 	URL string `yaml:"url"`
+
+	// RequestTimeout limits each remote prover RPC. Must be positive when set.
+	RequestTimeout *time.Duration `yaml:"requestTimeout,omitempty"`
 
 	// TLS settings for an https:// URL, see TLSClientConfig.
 	TLS *TLSClientConfig `yaml:"tls,omitempty"`
@@ -250,6 +278,10 @@ func (c ClientEnd) Validate() error {
 		)
 	}
 
+	if err := errPath("autoUpdate", c.AutoUpdate.Validate()); err != nil {
+		return err
+	}
+
 	if c.RemoteProver == nil {
 		return nil
 	}
@@ -263,6 +295,10 @@ func (p RemoteProverConfig) EndpointURL() string {
 }
 
 func (p RemoteProverConfig) Validate() error {
+	if p.RequestTimeout != nil && *p.RequestTimeout <= 0 {
+		return errPathf("requestTimeout", "must be positive")
+	}
+
 	if p.URL == "" {
 		return errPathf("url", "required")
 	}

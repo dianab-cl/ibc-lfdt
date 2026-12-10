@@ -14,6 +14,7 @@ Maintainers hold merge rights across the repository. The TSC may introduce area-
 | Gjermund Garaba | [@gjermundgaraba](https://github.com/gjermundgaraba) | Cosmos Labs |
 | Serdar Türkmenafşar | [@srdtrk](https://github.com/srdtrk) | Cosmos Labs |
 | Dmitry Shlemin | [@swift1337](https://github.com/swift1337) | Cosmos Labs |
+| Evan Ortiz | [@evanorti](https://github.com/evanorti) | Cosmos Labs |
 | Dylan Kilkenny | [@dylankilkenny](https://github.com/dylankilkenny) | OpenZeppelin |
 | Jun Kimura | [@bluele](https://github.com/bluele) | Datachain |
 

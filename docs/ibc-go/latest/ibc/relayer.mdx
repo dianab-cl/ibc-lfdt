@@ -11,6 +11,8 @@ title: Relayer
 
 </Note>
 
+<Warning>Do not enable ML-DSA consensus keys on chains that use IBC. Leave `ml_dsa_65` out of `consensus_params.validator.pub_key_types`. Existing IBC light clients and relayers may not be able to verify ML-DSA validator signatures, causing IBC to halt. Upgrading to SDK v0.55 / CometBFT v0.40 (or v0.38.26+) is safe while this param stays at its default. Full IBC support for ML-DSA will be included in a later release.</Warning>
+
 ## Events
 
 Events are emitted for every transaction processed by the base application to indicate the execution
